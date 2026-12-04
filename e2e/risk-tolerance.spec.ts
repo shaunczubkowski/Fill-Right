@@ -134,7 +134,7 @@ test.describe("risk tolerance selector", () => {
     ).toHaveAttribute("aria-checked", "true");
 
     await expect(
-      page.getByText(/experienced movers on urban routes/i)
+      page.getByText(/no extra buffer/i)
     ).toBeVisible();
   });
 
@@ -155,7 +155,7 @@ test.describe("risk tolerance selector", () => {
     // Switch to Lean
     await page.getByRole("radio", { name: /lean/i }).click();
     await expect(
-      page.getByText(/experienced movers on urban routes/i)
+      page.getByText(/no extra buffer/i)
     ).toBeVisible();
   });
 
