@@ -61,17 +61,22 @@ function makeSandbox(opts: { fakeCli?: boolean; allow?: string[] } = {}): Sandbo
   );
   if (opts.fakeCli !== false) {
     // Fake CLI: reports FAKE_VERSION; `init ... <path>` writes FAKE_SKILL_BODY for each name
-    // in FAKE_SKILLS under <path>/.agents/skills, then exits FAKE_INIT_EXIT.
+    // in FAKE_SKILLS under <path>/.agents/skills, then exits FAKE_INIT_EXIT. Like OpenSpec
+    // 2.3.0, it writes to $HOME/.agents/skills instead unless given `--scope project`, and it
+    // records the HOME it saw in FAKE_HOME_LOG.
     const bin = path.join(dir, "node_modules/.bin");
     fs.mkdirSync(bin, { recursive: true });
     fs.writeFileSync(
       path.join(bin, "openspec"),
       `#!/bin/bash
 if [ "$1" = "--version" ]; then echo ${FAKE_VERSION}; exit 0; fi
+[ -n "\${FAKE_HOME_LOG:-}" ] && echo "$HOME" > "$FAKE_HOME_LOG"
 target="\${@: -1}"
+skills_root="$HOME"
+case " $* " in *" --scope project "*) skills_root="$target" ;; esac
 for n in \${FAKE_SKILLS:-openspec-demo}; do
-  mkdir -p "$target/.agents/skills/$n"
-  printf '%s' "\${FAKE_SKILL_BODY//__NAME__/$n}" > "$target/.agents/skills/$n/SKILL.md"
+  mkdir -p "$target/.agents/skills/$n" "$skills_root/.agents/skills/$n"
+  printf '%s' "\${FAKE_SKILL_BODY//__NAME__/$n}" > "$skills_root/.agents/skills/$n/SKILL.md"
 done
 mkdir -p "$target/.claude/commands/opsx" && echo broad > "$target/.claude/commands/opsx/x.md"
 exit \${FAKE_INIT_EXIT:-0}
@@ -141,6 +146,19 @@ describe("openspec-skills SessionStart hook", () => {
     expect(fs.existsSync(path.join(sb.dir, ".claude/commands"))).toBe(false);
     expect(fs.existsSync(path.join(sb.dir, ".agents"))).toBe(false);
     expect(fs.existsSync(sb.npxMarker)).toBe(false);
+  });
+
+  it("keeps OpenSpec's init out of the real home directory", () => {
+    // OpenSpec 2.3.0 writes skills to ~/.agents/skills, for every project on the machine,
+    // unless told `--scope project`, and keeps a project registry under ~/.local/share.
+    const sb = sandbox();
+    const homeLog = path.join(sb.dir, "home-seen");
+    expect(runHook(sb, { FAKE_HOME_LOG: homeLog }).status).toBe(0);
+    expect(fs.existsSync(path.join(sb.dir, ".claude/skills/openspec-demo/SKILL.md"))).toBe(true);
+    expect(fs.existsSync(path.join(sb.dir, ".agents"))).toBe(false);
+    const seenHome = fs.readFileSync(homeLog, "utf8").trim();
+    expect(seenHome).not.toBe(sb.dir);
+    expect(fs.existsSync(seenHome)).toBe(false);
   });
 
   it("grants `openspec context` only as an exact command, since --code-workspace writes files", () => {

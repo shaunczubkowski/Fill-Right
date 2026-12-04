@@ -3,14 +3,16 @@
 # skills are not committed (.claude/skills/openspec-* is gitignored).
 #
 # Safety model:
-# - OpenSpec generates into a scratch directory, never into the repo.
+# - OpenSpec generates into a scratch directory, never into the repo, with
+#   `--scope project` and a throwaway HOME so nothing lands in ~/.agents/skills.
 # - Each skill's allowed-tools is rewritten to read-only `openspec` subcommands, because
 #   OpenSpec hard-codes `Bash(openspec:*)`. `openspec context` is granted only as the
 #   exact `openspec context --json`, because `context --code-workspace <path> --force`
 #   writes files. Write commands (new, archive, init, update) still run, but through the
-#   normal permission prompt. This hook was carried over from the Buyer Slate (proamort)
-#   repo, where Vesper reviewed it for OpenSpec 2.0.0; the context grant was narrowed
-#   here after a /security-review, so the checksums differ from Buyer Slate's.
+#   normal permission prompt. This hook was carried over from Buyer Slate, where Vesper
+#   reviewed it for OpenSpec 2.0.0 (https://github.com/shaunczubkowski/proamort/pull/155).
+#   Here, a /security-review narrowed the context grant (c657cec), and the 2.3.0 bump
+#   added the project scope and throwaway HOME, so the checksums differ from Buyer Slate's.
 # - A narrowed skill is installed only if its SHA-256 is listed in openspec-skills.sha256,
 #   which is committed and reviewed. Anything else is not installed, and a stale copy is
 #   removed (fail closed). Bumping OpenSpec therefore needs a reviewed checksum update:
@@ -67,7 +69,12 @@ fi
 tmp=$(mktemp -d 2>/dev/null) || exit 0
 trap 'rm -rf "$tmp"' EXIT
 
-if ! "$openspec_bin" init --tools claude --profile core --no-animation "$tmp/project" \
+# `--scope project` keeps the skills in the scratch project; without it OpenSpec 2.3+ writes
+# them, with their broad grant, to ~/.agents/skills for every project on the machine. A
+# throwaway HOME also catches anything else init writes there, such as its project registry.
+mkdir -p "$tmp/home" || exit 0
+if ! HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" XDG_DATA_HOME="$tmp/home/.local/share" \
+  "$openspec_bin" init --tools claude --profile core --scope project --no-animation "$tmp/project" \
   </dev/null >/dev/null 2>&1; then
   say "openspec init failed; skills not built"
   exit 0
