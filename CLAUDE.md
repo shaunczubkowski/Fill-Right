@@ -82,6 +82,7 @@ Do not move on or commit until both are clean.
   world (*these labels exist*, *this CLI is authed*), and the only way to validate one
   is to try them. Nothing goes red on its own.
 
+- **Every non-draft PR from this repo also gets an automated Claude review** (`.github/workflows/claude-review.yml`), once the repo secret is set. It posts inline comments and one summary; it never approves, blocks or merges, and it adds to the table above rather than replacing any row. Drafts, Dependabot and fork PRs are skipped, and so is any PR that changes that workflow file — the workflow comments on that PR to say no review ran, and its green check is not a review.
 - **Never write "reviewed by X" in a PR body unless a review actually ran and left an artifact** — a GitHub review, filed issues, or fix commits. An unreliable record is worse than none: it makes an unreviewed PR read exactly like a reviewed one.
 - PR description must include: what changed, why, how to test, what was validated and how, and any change made **outside the diff** (labels, secrets, dashboard settings)
 - Accessibility (WCAG 2.1 AA) and Core Web Vitals are first-class concerns in every PR
