@@ -69,4 +69,4 @@ See [GitHub Issues](https://github.com/shaunczubkowski/Haul-Pass/issues) for the
 3. **Write tests first** (TDD is required)
 4. Implement the feature to make tests pass
 5. Open a PR against `main`
-6. All agents/reviewers leave individual comments before merge
+6. Every non-draft PR gets an automated Claude review that comments on the PR. It never approves or merges: the repo owner merges every PR
