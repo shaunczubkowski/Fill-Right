@@ -45,3 +45,6 @@ next-env.d.ts
 # Claude Code agent runtime artifacts (not config)
 .claude/worktrees/
 .claude/projects/
+
+# OpenSpec skills, generated each session by .claude/hooks/openspec-skills.sh
+.claude/skills/openspec-*/

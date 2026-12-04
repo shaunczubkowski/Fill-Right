@@ -1,0 +1,120 @@
+# OpenSpec project config. Read at runtime, no reload step.
+# context: injected into EVERY artifact + apply + archive. Project-wide facts only.
+# rules: injected only into the matching artifact. Short, imperative lines.
+#
+# Rules ending in a [TAG] cite an outside standard listed under "Sources" in context.
+# When a rule is unclear, read the source rather than guessing. [PROJ] marks policy the
+# project owner set in CLAUDE.md, CONTEXT.md or docs/adr/. Rules add to OpenSpec's
+# built-in spec-driven guidance; they do not replace it.
+schema: spec-driven
+
+context: |
+  FillRight (getfillright.com) tells someone returning a rental moving truck how many
+  gallons to add before drop-off, so they return it at the fuel level their contract
+  requires and avoid a service fee. The truck's gauge cannot be read precisely, so every
+  answer is a hedge: it errs toward overfilling, never toward a fee.
+  The owner (Shaun) has final say and merges every PR. Agents never push to main or merge.
+
+  Vocabulary: use the terms defined in CONTEXT.md (Indicated Level, Gauge Mark, Actual
+  Level, Safety Buffer, Risk Tolerance, Uncertainty Allowance, Fee Threshold, Fee
+  Exposure, Load Level, Gauge Photo, Read Confidence, Refused Read) and avoid the synonyms
+  it lists. Decisions live in docs/adr/; a change that contradicts an ADR says so openly.
+
+  Write every artifact, comment, commit message and UI string in American English (en-US),
+  for example "behavior", "color", "gray", "canceled".
+
+  Stack: Next.js 16 App Router, React 19, TypeScript (strict), Tailwind CSS v4, shadcn/ui
+  (new-york), Vitest + React Testing Library, Playwright E2E, Vercel, Vercel Analytics.
+  Installable PWA: service worker (public/sw.js), web manifest, offline page; PWA
+  reliability is first class. No Prettier; ESLint enforces style.
+
+  Layout: src/app (pages, offline, truck-specs, privacy, terms), src/components,
+  src/lib (calculator.ts: pure calculation, no React), src/data (trucks.ts, json-ld.ts),
+  src/types. Unit tests live in __tests__/ next to their source as *.test.ts(x).
+  E2E specs live in e2e/. Truck figures are documented, with sources, in SOURCES.md.
+
+  Agents (CLAUDE.md): Sage (principal, integrates and owns the result) delegates to
+  Vesper (auth, input validation, dependencies, secrets, OWASP), Dex (WCAG 2.1 AA,
+  components, responsive layout, social assets), Rio (React components, client logic,
+  styling, browser support) and Caden (API routes, server logic, data, integrations,
+  performance). Every delegation returns an artifact: a diff, filed issues or a report.
+
+  Validation by kind of change (CLAUDE.md): behavior, `npx vitest run` + /code-review;
+  attack surface, /security-review; UI markup, focus order, color or ARIA, a Dex pass;
+  config that describes the world (tracker, labels, env, CI), exercise its claims.
+  Every non-draft PR also gets the automated Claude review.
+
+  Sources (tag, name and edition, URL):
+  - [WCAG] W3C WCAG 2.1, Level AA, https://www.w3.org/TR/WCAG21/
+  - [CWV] web.dev, Web Vitals (LCP, INP, CLS thresholds), https://web.dev/articles/vitals
+  - [PWA] MDN, Progressive web apps, https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps
+  - [T10] OWASP Top 10:2025, https://top10.owasp.org/2025/
+  - [LLM] OWASP Top 10 for LLM Applications 2026, https://genai.owasp.org/top-10-for-llm-applications-2026/
+  - [GER] Google Engineering Practices, code review, https://google.github.io/eng-practices/
+  - [CC] Conventional Commits 1.0.0, https://www.conventionalcommits.org/en/v1.0.0/
+  - [PYR] Ham Vocke, The Practical Test Pyramid, https://martinfowler.com/articles/practical-test-pyramid.html
+  - [PROJ] FillRight project policy: CLAUDE.md, CONTEXT.md, docs/adr/, SOURCES.md
+
+rules:
+  proposal:
+    - Keep the proposal under 500 words and link the GitHub issue(s) it addresses with full URLs. [PROJ]
+    - State what is explicitly out of scope. Solve the problem needed now, not a future one. [GER looking-for]
+    - Name which agents the change needs (Vesper, Dex, Rio, Caden) and which validation row in CLAUDE.md applies. [PROJ]
+    - Call out any new dependency, stack change or architectural trade-off as needing the owner's approval before work starts. [PROJ]
+    - State the security impact (untrusted input, personal data, external services, dependencies). [T10 A06:2025]
+    - Say whether the change moves a Safety Buffer, a Fee Threshold or a gallons figure, and how a renter would notice. [PROJ]
+    - Name any ADR the change touches, and say if it contradicts one. [PROJ]
+    - Include a rollback plan. [PROJ]
+
+  specs:
+    - Write every scenario in Given/When/Then format.
+    - Use SHALL or MUST for requirements; never should or may.
+    - Use CONTEXT.md terms exactly; a new domain term needs a CONTEXT.md entry in the same change. [PROJ]
+    - Give every requirement at least one failure-path scenario. [PYR]
+    - Cover input boundaries (empty tank, full tank, zero distance, maximum distance, invalid) for every new or changed input. [PYR]
+    - Give every calculation requirement a hand-checked fixture with exact expected gallons. [PROJ]
+    - Never let a recommendation fall below what a fee-free return needs; when uncertain, round toward more fuel. [PROJ]
+    - Take every Fee Threshold and truck figure from the company's published terms or SOURCES.md; where none is verified, show no Fee Exposure rather than a borrowed default (ADR 0002). [PROJ]
+    - For a Gauge Photo, cover a confident read, a low-confidence read with an Uncertainty Allowance, and a Refused Read (ADR 0001). [PROJ]
+    - UI requirements include a keyboard-only scenario and a screen reader scenario. [WCAG 2.1.1] [WCAG 4.1.2]
+    - State how each user-facing requirement behaves offline. [PWA]
+    - For personal data or analytics events, state what is collected, why, and where it is sent. Collect nothing the feature does not need. [PROJ]
+
+  design:
+    - Keep calculation logic in src/lib as pure functions with no React or browser APIs. [PROJ]
+    - Describe UI at phone width first, the renter's likely device at the pump, then larger screens. [PROJ]
+    - Call out accessibility, including text contrast of at least 4.5 to 1, visible focus, labeled controls and announced results. [WCAG 1.4.3] [WCAG 2.4.7] [WCAG 4.1.3]
+    - State the Core Web Vitals impact; keep LCP at or under 2.5 s, INP at or under 200 ms and CLS at or under 0.1 at the 75th percentile. [CWV]
+    - Describe service worker and cache changes, how old caches are cleared, and what the offline page shows. [PWA]
+    - Document the fallback for every external call, so the calculator still works when it fails. [PROJ]
+    - For any model call (such as a camera read), treat its output as untrusted, validate it against a strict schema in code, and never let it set a Fee Threshold. [LLM]
+    - Include a short threat model for any flow that takes input from outside the page; Vesper reviews it. [T10]
+
+  tasks:
+    - Size every task at two hours or less, about 100 changed lines; keep refactors separate from features. [GER small-cls]
+    - Write the failing test first, then the minimum code to pass it, then refactor (TDD). [PROJ]
+    - Each task lands its own tests; most are fast unit tests, with few end-to-end tests. [PYR]
+    - Add or update a Playwright test in every task that changes what a renter sees or does. [PROJ]
+    - Include a Dex pass in every task that touches UI markup, focus order, color or ARIA. [PROJ]
+    - Reference the spec requirement each task satisfies.
+    - End each task with an atomic commit whose subject is imperative and scoped, such as feat(calculator) or fix(offline). [CC]
+    - End with tasks to open the PR (what changed, why, how to test, what was validated and how, changes outside the diff) and run each validation CLAUDE.md requires. [PROJ]
+
+operations:
+  apply:
+    guidance:
+      - Run focused tests for the touched files before the full suite.
+      - Run npx vitest run and npx eslint . after every change; do not commit until both are clean. Run npm run test:e2e before marking the change done. [PROJ]
+      - Keep test summaries concise (counts plus failures only).
+      - Stop and ask the owner before adding a dependency or changing the stack. [PROJ]
+      - Run npm audit when dependencies change, and commit the lockfile. [T10 A03:2025]
+      - Never commit secrets; config comes from the environment. [T10 A02:2025]
+      - Never write "reviewed by" in a PR unless a review ran and left an artifact. [PROJ]
+      - File deferred findings as GitHub issues and link them in the PR. [PROJ]
+  archive:
+    guidance:
+      - Archive only after the PR has merged; the owner merges every PR. [PROJ]
+      - Summarize the outcome against the original proposal, and confirm the main specs match what was built.
+      - For bug fixes, record the root cause and check for the same class of bug elsewhere.
+      - Record any new decision as an ADR in docs/adr/ and any new term in CONTEXT.md. [PROJ]
+      - List follow-up issues created or still open.

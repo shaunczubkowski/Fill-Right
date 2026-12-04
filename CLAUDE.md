@@ -41,6 +41,54 @@ Sage integrates whatever comes back and owns the result. **When in doubt or befo
 - **Deploy:** Vercel — `NEXT_PUBLIC_SITE_URL=https://www.getfillright.com`
 - **Repo:** `shaunczubkowski/Haul-Pass` on GitHub
 - **Note:** Prettier is not configured — rely on ESLint for style enforcement
+- **Spec workflow (dev tooling):** OpenSpec CLI `@fission-ai/openspec`, pinned exact devDependency, telemetry off, skills limited to read-only subcommands
+
+## Spec Workflow (OpenSpec)
+
+Changes are specified before they are built. OpenSpec keeps the living specs in
+`openspec/specs/` and each change in flight in `openspec/changes/<change-name>/`
+(`proposal.md`, `design.md`, `tasks.md`, and spec deltas). Project-wide context and the
+rules each artifact must follow are in `openspec/config.yaml`; read it, and keep it in
+step with this file when conventions change.
+
+### When to use it
+- **Use it** for any change a renter can see or that moves a number: calculator logic,
+  truck data, Safety Buffer or Fee Threshold behavior, UI flows, offline/PWA behavior,
+  analytics.
+- **Skip it** for docs, dependency bumps, CI or config changes, and one-line fixes with
+  an obvious test. Those go straight to a branch and PR.
+
+### Flow
+1. A GitHub issue describes the problem. The user approves the work.
+2. **Propose:** the `openspec-propose` skill (or `openspec new change <name>`) creates the
+   proposal, design, spec deltas and tasks. Validate with `openspec validate <name>`.
+3. The user reviews the proposal before any code is written.
+4. **Apply:** on a `claude/` branch, work the tasks in order with the `openspec-apply-change`
+   skill, TDD as below, one atomic commit per task.
+5. Open the PR (see Pull Requests). The user merges.
+6. **Archive** only after the merge: the `openspec-archive-change` skill (or
+   `openspec archive <name>`) folds the spec deltas into `openspec/specs/`.
+
+`openspec-explore` is for thinking a problem through before proposing;
+`openspec-update-change` revises a change in flight; `openspec-sync-specs` syncs deltas
+into the main specs without archiving.
+
+### How the tooling is wired
+- The CLI is an exact-pinned devDependency, installed by `npm ci`. Call it as
+  `npx openspec …` (or bare `openspec` inside a session, see below).
+- `OPENSPEC_TELEMETRY=0` is set in `.claude/settings.json` and by the hook.
+- The skills are **not committed**. The SessionStart hook (`.claude/hooks/session-start.sh`
+  → `.claude/hooks/openspec-skills.sh`) generates them each session from the pinned CLI into
+  `.claude/skills/openspec-*/` (gitignored), rewrites each skill's `allowed-tools` to
+  read-only `openspec` subcommands, and installs a skill only if its SHA-256 matches
+  `.claude/hooks/openspec-skills.sha256`. `openspec context` is granted only as the exact
+  `openspec context --json`, because its `--code-workspace` flag writes files. Every other
+  command (`new`, `archive`, `context --store …`) still runs, but through the normal
+  permission prompt.
+- **Bumping OpenSpec** needs a reviewed checksum update in the same PR, plus a
+  `/security-review`; the hook's header says how to regenerate the list. Without it the
+  skills fail closed and are not installed. `.claude/hooks/__tests__/openspec-skills.test.ts`
+  checks this in CI.
 
 ## Git Discipline
 
