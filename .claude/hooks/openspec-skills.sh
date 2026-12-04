@@ -5,10 +5,12 @@
 # Safety model:
 # - OpenSpec generates into a scratch directory, never into the repo.
 # - Each skill's allowed-tools is rewritten to read-only `openspec` subcommands, because
-#   OpenSpec hard-codes `Bash(openspec:*)`. Write commands (new, archive, init, update)
-#   still run, but through the normal permission prompt. This hook, its grants and its
-#   checksums are carried over from the Buyer Slate (proamort) repo, where Vesper
-#   reviewed them for OpenSpec 2.0.0.
+#   OpenSpec hard-codes `Bash(openspec:*)`. `openspec context` is granted only as the
+#   exact `openspec context --json`, because `context --code-workspace <path> --force`
+#   writes files. Write commands (new, archive, init, update) still run, but through the
+#   normal permission prompt. This hook was carried over from the Buyer Slate (proamort)
+#   repo, where Vesper reviewed it for OpenSpec 2.0.0; the context grant was narrowed
+#   here after a /security-review, so the checksums differ from Buyer Slate's.
 # - A narrowed skill is installed only if its SHA-256 is listed in openspec-skills.sha256,
 #   which is committed and reviewed. Anything else is not installed, and a stale copy is
 #   removed (fail closed). Bumping OpenSpec therefore needs a reviewed checksum update:
@@ -33,7 +35,7 @@ if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 0
 fi
 
-READ_ONLY='Bash(openspec status:*), Bash(openspec instructions:*), Bash(openspec list:*), Bash(openspec show:*), Bash(openspec validate:*), Bash(openspec context:*), Bash(openspec schemas:*), Bash(openspec store list:*)'
+READ_ONLY='Bash(openspec status:*), Bash(openspec instructions:*), Bash(openspec list:*), Bash(openspec show:*), Bash(openspec validate:*), Bash(openspec context --json), Bash(openspec schemas:*), Bash(openspec store list:*)'
 
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 version_of() { "$1" --version 2>/dev/null; }

@@ -23,7 +23,7 @@ const HOOK = path.join(REPO, ".claude/hooks/openspec-skills.sh");
 const SESSION_START = path.join(REPO, ".claude/hooks/session-start.sh");
 const ALLOWLIST = path.join(REPO, ".claude/hooks/openspec-skills.sha256");
 const READ_ONLY =
-  "allowed-tools: Bash(openspec status:*), Bash(openspec instructions:*), Bash(openspec list:*), Bash(openspec show:*), Bash(openspec validate:*), Bash(openspec context:*), Bash(openspec schemas:*), Bash(openspec store list:*)";
+  "allowed-tools: Bash(openspec status:*), Bash(openspec instructions:*), Bash(openspec list:*), Bash(openspec show:*), Bash(openspec validate:*), Bash(openspec context --json), Bash(openspec schemas:*), Bash(openspec store list:*)";
 const FAKE_VERSION = "9.9.9";
 const BASE_PATH = `${path.dirname(process.execPath)}:/usr/bin:/bin`;
 
@@ -141,6 +141,16 @@ describe("openspec-skills SessionStart hook", () => {
     expect(fs.existsSync(path.join(sb.dir, ".claude/commands"))).toBe(false);
     expect(fs.existsSync(path.join(sb.dir, ".agents"))).toBe(false);
     expect(fs.existsSync(sb.npxMarker)).toBe(false);
+  });
+
+  it("grants `openspec context` only as an exact command, since --code-workspace writes files", () => {
+    // `openspec context --code-workspace <path> --force` overwrites any file it can reach,
+    // so a `Bash(openspec context:*)` prefix rule would approve writes with no prompt.
+    const sb = sandbox();
+    expect(runHook(sb).status).toBe(0);
+    const installed = fs.readFileSync(skillPath(sb, "openspec-demo"), "utf8");
+    expect(installed).not.toContain("Bash(openspec context:*)");
+    expect(installed).toContain("Bash(openspec context --json)");
   });
 
   it("drops multi-line allowed-tools continuations before checking the checksum", () => {

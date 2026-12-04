@@ -81,8 +81,10 @@ into the main specs without archiving.
   → `.claude/hooks/openspec-skills.sh`) generates them each session from the pinned CLI into
   `.claude/skills/openspec-*/` (gitignored), rewrites each skill's `allowed-tools` to
   read-only `openspec` subcommands, and installs a skill only if its SHA-256 matches
-  `.claude/hooks/openspec-skills.sha256`. Write commands (`new`, `archive`) still run, but
-  through the normal permission prompt.
+  `.claude/hooks/openspec-skills.sha256`. `openspec context` is granted only as the exact
+  `openspec context --json`, because its `--code-workspace` flag writes files. Every other
+  command (`new`, `archive`, `context --store …`) still runs, but through the normal
+  permission prompt.
 - **Bumping OpenSpec** needs a reviewed checksum update in the same PR, plus a
   `/security-review`; the hook's header says how to regenerate the list. Without it the
   skills fail closed and are not installed. `.claude/hooks/__tests__/openspec-skills.test.ts`
